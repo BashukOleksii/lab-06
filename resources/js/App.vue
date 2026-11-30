@@ -1,21 +1,25 @@
 <script setup>
-import { ref } from 'vue';
+import { useRoute } from 'vue-router';
 
-const title = 'Система управління велопарковками';
+import { useAuthStore } from './stores/auth.store';
 
-const showDetails = ref(false);
+import LoadingState
+    from './components/common/LoadingState.vue';
 
-function toggleDetails() {
-    showDetails.value = !showDetails.value;
-}
+const auth = useAuthStore();
+
+const route = useRoute();
 </script>
 
 <template>
-    <RouterView />
-</template>
+    <main
+        v-if="auth.initializing && !route.name"
+        class="container py-4"
+    >
+        <LoadingState
+            label="Перевірка автентифікації..."
+        />
+    </main>
 
-<style scoped>
-h1 {
-    font-weight: 600;
-}
-</style>
+    <RouterView v-else />
+</template>
