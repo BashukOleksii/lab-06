@@ -14,10 +14,14 @@ export const useBikeRacksStore = defineStore('bike-racks', () => {
     const error = ref(null);
 
     const total = computed(() => meta.value?.total ?? 0);
-  
+
     let requestId = 0;
 
     let controller = null;
+
+    let lastFilters = {};
+
+    let sessionEpoch = 0;
 
     function cancel() {
         requestId++;
@@ -30,15 +34,23 @@ export const useBikeRacksStore = defineStore('bike-racks', () => {
     }
 
     function reset() {
+        sessionEpoch++;
+
         cancel();
 
         items.value = [];
+
         meta.value = null;
+
         error.value = null;
+
+        lastFilters = {};
     }
 
     async function load(filters = {}) {
         cancel();
+
+        lastFilters = { ...filters };
 
         const currentId = requestId;
 
@@ -51,6 +63,7 @@ export const useBikeRacksStore = defineStore('bike-racks', () => {
         error.value = null;
 
         items.value = [];
+
         meta.value = null;
 
         try {
@@ -88,6 +101,66 @@ export const useBikeRacksStore = defineStore('bike-racks', () => {
         }
     }
 
+    async function refresh() {
+        const filters = { ...lastFilters };
+
+        const result = await load(filters);
+
+        if (
+            result
+            && Number(filters.page ?? 1) > result.last_page
+        ) {
+            return load({
+                ...filters,
+
+                page: Math.max(1, result.last_page),
+            });
+        }
+
+        return result;
+    }
+
+    async function mutate(request, ...args) {
+        const currentEpoch = sessionEpoch;
+
+        const result = await request(...args);
+
+        if (currentEpoch === sessionEpoch) {
+            await refresh();
+        }
+
+        return result;
+    }
+
+    function create(data) {
+        return mutate(
+            bikeRacksApi.create,
+            data,
+        );
+    }
+
+    function update(id, data) {
+        return mutate(
+            bikeRacksApi.update,
+            id,
+            data,
+        );
+    }
+
+    function remove(id) {
+        return mutate(
+            bikeRacksApi.remove,
+            id,
+        );
+    }
+
+    function open(id) {
+        return mutate(
+            bikeRacksApi.open,
+            id,
+        );
+    }
+
     return {
         items,
         meta,
@@ -97,7 +170,13 @@ export const useBikeRacksStore = defineStore('bike-racks', () => {
         total,
 
         load,
+        refresh,
         cancel,
         reset,
+
+        create,
+        update,
+        remove,
+        open,
     };
 });

@@ -1,7 +1,6 @@
 <script setup>
 import {
     computed,
-    ref,
     watch,
     onMounted,
     onUnmounted,
@@ -17,8 +16,8 @@ import { useBikeRacksStore }
 import { districtsApi }
     from '../../api/districts.api';
 
-import { getHttpError }
-    from '../../utils/http-errors';
+import { useAsyncData }
+    from '../../composables/useAsyncData';
 
 import {
     DEFAULT_FILTERS,
@@ -45,7 +44,6 @@ import ErrorState
     from '../../components/common/ErrorState.vue';
 
 const router = useRouter();
-
 const route = useRoute();
 
 const store = useBikeRacksStore();
@@ -57,50 +55,20 @@ const {
     error,
 } = storeToRefs(store);
 
-const districts = ref([]);
-
-const districtsLoading = ref(false);
-
-const districtsError = ref(null);
-
-let districtsController = null;
+const {
+    data: districts,
+    loading: districtsLoading,
+    error: districtsError,
+    load: loadDistricts,
+} = useAsyncData(districtsApi.list, []);
 
 const filters = computed(() => {
     return readFilters(route.query);
 });
 
-async function loadDistricts() {
-    districtsController?.abort();
-
-    const controller = new AbortController();
-
-    districtsController = controller;
-
-    districtsLoading.value = true;
-
-    districtsError.value = null;
-
-    try {
-        const result = await districtsApi.list(
-            controller.signal,
-        );
-
-        if (!controller.signal.aborted) {
-            districts.value = result;
-        }
-    } catch (exception) {
-        if (!controller.signal.aborted) {
-            districtsError.value =
-                getHttpError(exception).message;
-        }
-    } finally {
-        if (districtsController === controller) {
-            districtsLoading.value = false;
-
-            districtsController = null;
-        }
-    }
-}
+const listQuery = computed(() => {
+    return toQuery(filters.value);
+});
 
 async function loadList() {
     if (route.name !== 'bike-racks.index') {
@@ -129,10 +97,7 @@ async function loadList() {
             query: toQuery({
                 ...currentFilters,
 
-                page: Math.max(
-                    1,
-                    result.last_page,
-                ),
+                page: Math.max(1, result.last_page),
             }),
         });
     }
@@ -145,7 +110,6 @@ function changeFilters(values) {
         query: toQuery(
             readFilters({
                 ...values,
-
                 page: 1,
             }),
         ),
@@ -166,14 +130,19 @@ function changePage(page) {
 
         query: toQuery({
             ...filters.value,
-
             page,
         }),
     });
 }
 
 function showRack(id) {
-    window.location.assign(`/bike-racks/${id}`);
+    return router.push({
+        name: 'bike-racks.show',
+
+        params: { id },
+
+        query: listQuery.value,
+    });
 }
 
 watch(
@@ -186,15 +155,9 @@ watch(
     },
 );
 
-onMounted(() => {
-    void loadDistricts();
-});
+onMounted(() => loadDistricts());
 
 onUnmounted(() => {
-    districtsController?.abort();
-
-    districtsController = null;
-
     store.cancel();
 });
 </script>
@@ -210,21 +173,33 @@ onUnmounted(() => {
                 Мої велопарковки
             </h1>
 
-            <button
-                type="button"
-                class="btn btn-outline-primary"
-                :disabled="loading"
-                @click="loadList"
-            >
-                Оновити список
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <RouterLink
+                    :to="{
+                        name: 'bike-racks.create',
+                        query: listQuery,
+                    }"
+                    class="btn btn-primary"
+                >
+                    Створити велопарковку
+                </RouterLink>
+
+                <button
+                    type="button"
+                    class="btn btn-outline-primary"
+                    :disabled="loading"
+                    @click="loadList"
+                >
+                    Оновити список
+                </button>
+            </div>
         </div>
 
         <ErrorState
             v-if="districtsError"
-            :message="districtsError"
+            :message="districtsError.message"
             retryable
-            @retry="loadDistricts"
+            @retry="loadDistricts()"
         />
 
         <BikeRackFilterBar
@@ -263,25 +238,17 @@ onUnmounted(() => {
                 <table class="table table-striped align-middle">
                     <thead>
                         <tr>
-                            <th scope="col">
-                                Назва
-                            </th>
+                            <th scope="col">Назва</th>
 
-                            <th scope="col">
-                                Квартал
-                            </th>
+                            <th scope="col">Квартал</th>
 
-                            <th scope="col">
-                                Місць
-                            </th>
+                            <th scope="col">Місць</th>
 
                             <th scope="col">
                                 Запланована дата
                             </th>
 
-                            <th scope="col">
-                                Статус
-                            </th>
+                            <th scope="col">Статус</th>
                         </tr>
                     </thead>
 
