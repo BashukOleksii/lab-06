@@ -8,8 +8,8 @@ import { useAuthStore } from '../stores/auth.store';
 import AppLayout from '../layouts/AppLayout.vue';
 
 import HomePage from '../pages/HomePage.vue';
-
 import LoginPage from '../pages/auth/LoginPage.vue';
+import NotFoundPage from '../pages/NotFoundPage.vue';
 
 import BikeRackIndexPage
     from '../pages/bike-racks/BikeRackIndexPage.vue';
@@ -23,7 +23,17 @@ import BikeRackCreatePage
 import BikeRackEditPage
     from '../pages/bike-racks/BikeRackEditPage.vue';
 
-import NotFoundPage from '../pages/NotFoundPage.vue';
+import NoteCreatePage
+    from '../pages/notes/NoteCreatePage.vue';
+
+import NoteShowPage
+    from '../pages/notes/NoteShowPage.vue';
+
+import NoteEditPage
+    from '../pages/notes/NoteEditPage.vue';
+
+import ConfirmationReceiptIndexPage
+    from '../pages/confirmation-receipts/ConfirmationReceiptIndexPage.vue';
 
 const routes = [
     {
@@ -73,6 +83,30 @@ const routes = [
                 path: 'bike-racks/:id(\\d+)/edit',
                 name: 'bike-racks.edit',
                 component: BikeRackEditPage,
+            },
+
+            {
+                path: 'bike-racks/:id(\\d+)/notes/create',
+                name: 'bike-racks.notes.create',
+                component: NoteCreatePage,
+            },
+
+            {
+                path: 'bike-racks/:id(\\d+)/notes/:noteId(\\d+)',
+                name: 'bike-racks.notes.show',
+                component: NoteShowPage,
+            },
+
+            {
+                path: 'bike-racks/:id(\\d+)/notes/:noteId(\\d+)/edit',
+                name: 'bike-racks.notes.edit',
+                component: NoteEditPage,
+            },
+
+            {
+                path: 'confirmation-receipts',
+                name: 'confirmation-receipts.index',
+                component: ConfirmationReceiptIndexPage,
             },
         ],
     },

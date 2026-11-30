@@ -32,6 +32,9 @@ import ConfirmAction
 import BikeRackReceipt
     from '../../components/bike-racks/BikeRackReceipt.vue';
 
+import NoteList
+    from '../../components/notes/NoteList.vue';
+
 const router = useRouter();
 const route = useRoute();
 
@@ -237,28 +240,12 @@ async function removeRack() {
                 @refresh="loadRack"
             />
 
-            <div class="card mb-4">
-                <div class="card-body">
-                    <h2 class="h5">
-                        Примітки
-                    </h2>
-
-                    <p v-if="!rack.notes?.length"
-                       class="text-body-secondary mb-0">
-                        Приміток поки немає.
-                    </p>
-
-                    <ul v-else class="list-group list-group-flush">
-                        <li
-                            v-for="note in rack.notes"
-                            :key="note.id"
-                            class="list-group-item px-0"
-                        >
-                            {{ note.title }}
-                        </li>
-                    </ul>
-                </div>
-            </div>
+            <NoteList
+                :notes="rack.notes ?? []"
+                :rack-id="rack.id"
+                :list-query="listQuery"
+                :disabled="busy"
+            />
 
             <div class="d-flex flex-wrap gap-2 mb-3">
                 <RouterLink

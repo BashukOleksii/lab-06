@@ -68,9 +68,21 @@ async function logout() {
                 <RouterLink
                     :to="{ name: 'bike-racks.index' }"
                     class="nav-link"
-                    active-class="active"
+                    :class="{
+                        active:
+                            typeof $route.name === 'string'
+                            && $route.name.startsWith('bike-racks.'),
+                    }"
                 >
                     Велопарковки
+                </RouterLink>
+
+                <RouterLink
+                    :to="{ name: 'confirmation-receipts.index' }"
+                    class="nav-link"
+                    active-class="active"
+                >
+                    Чеки
                 </RouterLink>
             </div>
 
